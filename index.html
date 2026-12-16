@@ -189,9 +189,8 @@
             const scale = (minDim / 35);
             const fontSize = Math.max(8, Math.min(13, minDim / 37));
 
-            // Dıştan içe 4 katman; her katmanda üst merkezden (t=0) başlayıp sağ ve sol koldan aşağı (t=PI) akar
             const layers = [1.0, 0.78, 0.56, 0.34];
-            const stepDelay = 95; // İki koldan simetrik akış hızı (ms)
+            const stepDelay = 95;
             let currentStep = 0;
             let phraseCounter = 0;
 
@@ -200,15 +199,12 @@
 
                 for (let s = 0; s <= stepsPerSide; s++) {
                     const ratio = s / stepsPerSide;
-                    // Sağ kanat: 0 -> PI (üst ortadan alt uca)
                     const tRight = ratio * Math.PI;
-                    // Sol kanat: 2*PI -> PI (üst ortadan alt uca)
                     const tLeft = (2 * Math.PI) - (ratio * Math.PI);
 
                     const delay = currentStep * stepDelay;
 
                     if (s === 0 || s === stepsPerSide) {
-                        // Tepe noktası ve alt sivri uçta tek kelime
                         const span = createWordElement(tRight, layerScale, phraseCounter++, width, height, scale, fontSize);
                         if (animate) {
                             drawTimers.push(setTimeout(() => span.classList.add('visible'), delay));
@@ -216,7 +212,6 @@
                             span.classList.add('visible');
                         }
                     } else {
-                        // Sağ ve sol kol aynı anda uzanır
                         const rightSpan = createWordElement(tRight, layerScale, phraseCounter++, width, height, scale, fontSize);
                         const leftSpan = createWordElement(tLeft, layerScale, phraseCounter++, width, height, scale, fontSize);
 
@@ -234,7 +229,6 @@
                 }
             });
 
-            // Tüm katmanlar tamamlanınca merkeze büyük "Seni Seviyorum" yerleştir
             const centerWord = document.createElement('span');
             centerWord.textContent = "Seni Seviyorum";
             centerWord.className = 'love-word tr';
@@ -257,7 +251,6 @@
             drawSymmetricHeart(false);
         });
 
-        // --- GÜÇLENDİRİLMİŞ YALIN.MP3 SES OYNATICI ---
         const bgMusic = document.getElementById('bg-music');
         const musicBtn = document.getElementById('music-btn');
         const possibleFiles = ['yalin.mp3', './yalin.mp3', 'Yalin.mp3', 'yalin.MP3', 'YALIN.MP3'];
@@ -267,7 +260,6 @@
         bgMusic.src = possibleFiles[0];
         bgMusic.volume = 1.0;
 
-        // Dosya adı büyük/küçük harf yüzünden bulunamazsa diğer ihtimalleri dener
         bgMusic.addEventListener('error', () => {
             fileIndex++;
             if (fileIndex < possibleFiles.length) {
@@ -318,7 +310,6 @@
             }
         });
 
-        // --- DOKUNMA / PARILTI EFEKTLERİ ---
         const particles = ['❤', '💖', '✨', '♥', '✦', '💕'];
         const colors = ['#ff1a40', '#ff4d6d', '#ffd700', '#ffffff', '#ff8fa3'];
 
