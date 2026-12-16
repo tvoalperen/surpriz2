@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Seni Seviyorum - Yedek 4</title>
+    <title>Seni Seviyorum - Yedek 5</title>
     <style>
         * {
             margin: 0;
@@ -125,7 +125,7 @@
 </head>
 <body>
 
-    <audio id="bg-music" src="yalin.mp3" loop preload="auto"></audio>
+    <audio id="bg-music" preload="auto" loop playsinline></audio>
 
     <button id="music-btn">🎵 Müziği Aç</button>
     <div id="heart-container"></div>
@@ -143,7 +143,6 @@
             "მიყვარხარ", "Ես քեզ սիրում եմ", "אני אוהב אותך", "دوستت دارم", "Seni Seviyorum",
             "Te quiero", "Aš tave myliu", "Es tevi mīlu", "Ma armastan sind", "Ég elska þig"
         ];
-
         const container = document.getElementById('heart-container');
         let drawTimers = [];
 
@@ -152,7 +151,34 @@
             drawTimers = [];
         }
 
-        function drawSpiralHeart(animate = true) {
+        function createWordElement(t, currentScale, phraseIdx, width, height, scale, fontSize) {
+            const x = 16 * Math.pow(Math.sin(t), 3);
+            const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+
+            const span = document.createElement('span');
+            const text = phrases[phraseIdx % phrases.length];
+            span.textContent = text;
+            span.className = 'love-word';
+
+            let targetOpacity = 0.55 + (currentScale * 0.4);
+            if (text === "Seni Seviyorum") {
+                span.classList.add('tr');
+                targetOpacity = 1;
+            }
+
+            const posX = (width / 2) + (x * scale * currentScale);
+            const posY = (height / 2) + (y * scale * currentScale) - (scale * 1.5);
+
+            span.style.left = `${posX}px`;
+            span.style.top = `${posY}px`;
+            span.style.fontSize = `${fontSize * (0.82 + currentScale * 0.28)}px`;
+            span.style.setProperty('--target-opacity', targetOpacity);
+
+            container.appendChild(span);
+            return span;
+        }
+
+        function drawSymmetricHeart(animate = true) {
             clearTimers();
             container.innerHTML = '';
             container.classList.remove('beating');
@@ -163,54 +189,52 @@
             const scale = (minDim / 35);
             const fontSize = Math.max(8, Math.min(13, minDim / 37));
 
-            // Dıştan içe 4 tur dönerek kalp çizimi
-            const totalTurns = 4;
-            const wordsPerTurn = 44;
-            const totalWords = totalTurns * wordsPerTurn;
-            const stepDelay = 55; // Orta hızda akıcı çizim (ms)
+            // Dıştan içe 4 katman; her katmanda üst merkezden (t=0) başlayıp sağ ve sol koldan aşağı (t=PI) akar
+            const layers = [1.0, 0.78, 0.56, 0.34];
+            const stepDelay = 95; // İki koldan simetrik akış hızı (ms)
+            let currentStep = 0;
+            let phraseCounter = 0;
 
-            for (let i = 0; i < totalWords; i++) {
-                const progress = i / totalWords;
-                // 0'dan 8*PI'ye kadar 4 tam tur
-                const t = progress * totalTurns * Math.PI * 2;
-                // Dış halkadan (1.0) iç halkaya (0.28) yumuşak daralma
-                const currentScale = 1.0 - (progress * 0.72);
+            layers.forEach((layerScale) => {
+                const stepsPerSide = Math.max(12, Math.round(24 * layerScale));
 
-                const x = 16 * Math.pow(Math.sin(t), 3);
-                const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+                for (let s = 0; s <= stepsPerSide; s++) {
+                    const ratio = s / stepsPerSide;
+                    // Sağ kanat: 0 -> PI (üst ortadan alt uca)
+                    const tRight = ratio * Math.PI;
+                    // Sol kanat: 2*PI -> PI (üst ortadan alt uca)
+                    const tLeft = (2 * Math.PI) - (ratio * Math.PI);
 
-                const span = document.createElement('span');
-                const text = phrases[i % phrases.length];
-                span.textContent = text;
-                span.className = 'love-word';
+                    const delay = currentStep * stepDelay;
 
-                let targetOpacity = 0.55 + (currentScale * 0.4);
-                if (text === "Seni Seviyorum") {
-                    span.classList.add('tr');
-                    targetOpacity = 1;
+                    if (s === 0 || s === stepsPerSide) {
+                        // Tepe noktası ve alt sivri uçta tek kelime
+                        const span = createWordElement(tRight, layerScale, phraseCounter++, width, height, scale, fontSize);
+                        if (animate) {
+                            drawTimers.push(setTimeout(() => span.classList.add('visible'), delay));
+                        } else {
+                            span.classList.add('visible');
+                        }
+                    } else {
+                        // Sağ ve sol kol aynı anda uzanır
+                        const rightSpan = createWordElement(tRight, layerScale, phraseCounter++, width, height, scale, fontSize);
+                        const leftSpan = createWordElement(tLeft, layerScale, phraseCounter++, width, height, scale, fontSize);
+
+                        if (animate) {
+                            drawTimers.push(setTimeout(() => {
+                                rightSpan.classList.add('visible');
+                                leftSpan.classList.add('visible');
+                            }, delay));
+                        } else {
+                            rightSpan.classList.add('visible');
+                            leftSpan.classList.add('visible');
+                        }
+                    }
+                    currentStep++;
                 }
+            });
 
-                const posX = (width / 2) + (x * scale * currentScale);
-                const posY = (height / 2) + (y * scale * currentScale) - (scale * 1.5);
-
-                span.style.left = `${posX}px`;
-                span.style.top = `${posY}px`;
-                span.style.fontSize = `${fontSize * (0.82 + currentScale * 0.28)}px`;
-                span.style.setProperty('--target-opacity', targetOpacity);
-
-                container.appendChild(span);
-
-                if (animate) {
-                    const timer = setTimeout(() => {
-                        span.classList.add('visible');
-                    }, i * stepDelay);
-                    drawTimers.push(timer);
-                } else {
-                    span.classList.add('visible');
-                }
-            }
-
-            // 4 tur bittikten sonra tam merkeze büyük "Seni Seviyorum" yerleştir
+            // Tüm katmanlar tamamlanınca merkeze büyük "Seni Seviyorum" yerleştir
             const centerWord = document.createElement('span');
             centerWord.textContent = "Seni Seviyorum";
             centerWord.className = 'love-word tr';
@@ -220,34 +244,62 @@
             centerWord.style.setProperty('--target-opacity', 1);
             container.appendChild(centerWord);
 
-            const finishDelay = animate ? (totalWords * stepDelay + 250) : 0;
-            const endTimer = setTimeout(() => {
+            const finishDelay = animate ? (currentStep * stepDelay + 250) : 0;
+            drawTimers.push(setTimeout(() => {
                 centerWord.classList.add('visible');
                 container.classList.add('beating');
-            }, finishDelay);
-            drawTimers.push(endTimer);
+            }, finishDelay));
         }
 
-        drawSpiralHeart(true);
+        drawSymmetricHeart(true);
 
         window.addEventListener('resize', () => {
-            drawSpiralHeart(false);
+            drawSymmetricHeart(false);
         });
 
-        // --- YALIN.MP3 MÜZİK KONTROLÜ ---
+        // --- GÜÇLENDİRİLMİŞ YALIN.MP3 SES OYNATICI ---
         const bgMusic = document.getElementById('bg-music');
         const musicBtn = document.getElementById('music-btn');
+        const possibleFiles = ['yalin.mp3', './yalin.mp3', 'Yalin.mp3', 'yalin.MP3', 'YALIN.MP3'];
+        let fileIndex = 0;
         let isPlaying = false;
+
+        bgMusic.src = possibleFiles[0];
+        bgMusic.volume = 1.0;
+
+        // Dosya adı büyük/küçük harf yüzünden bulunamazsa diğer ihtimalleri dener
+        bgMusic.addEventListener('error', () => {
+            fileIndex++;
+            if (fileIndex < possibleFiles.length) {
+                bgMusic.src = possibleFiles[fileIndex];
+                bgMusic.load();
+                if (isPlaying) {
+                    bgMusic.play().catch(() => {});
+                }
+            } else {
+                isPlaying = false;
+                musicBtn.classList.remove('playing');
+                musicBtn.textContent = "⚠️ yalin.mp3 bulunamadı";
+            }
+        });
 
         function startMusic() {
             if (isPlaying) return;
-            bgMusic.play().then(() => {
-                isPlaying = true;
-                musicBtn.textContent = "🎶 Yalın Çalıyor";
-                musicBtn.classList.add('playing');
-            }).catch(() => {
-                // Tarayıcı henüz etkileşim bekliyor
-            });
+            bgMusic.muted = false;
+            bgMusic.volume = 1.0;
+
+            const playPromise = bgMusic.play();
+            if (playPromise !== undefined) {
+                playPromise.then(() => {
+                    isPlaying = true;
+                    musicBtn.textContent = "🎶 Yalın Çalıyor";
+                    musicBtn.classList.add('playing');
+                }).catch(() => {
+                    isPlaying = false;
+                    musicBtn.textContent = "🎵 Müziği Aç";
+                    musicBtn.classList.remove('playing');
+                });
+            }
         }
 
         function stopMusic() {
@@ -256,9 +308,6 @@
             musicBtn.textContent = "🎵 Müziği Aç";
             musicBtn.classList.remove('playing');
         }
-
-        // Sayfa açılır açılmaz başlatmayı dene (izin verirse otomatik başlar)
-        window.addEventListener('load', startMusic);
 
         musicBtn.addEventListener('click', (e) => {
             e.stopPropagation();
