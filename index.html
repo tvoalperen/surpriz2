@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Seni Seviyorum - Yedek 3</title>
+    <title>Seni Seviyorum - Yedek 4</title>
     <style>
         * {
             margin: 0;
@@ -32,8 +32,11 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            animation: heartbeat 3s infinite ease-in-out;
             pointer-events: none;
+        }
+
+        #heart-container.beating {
+            animation: heartbeat 3s infinite ease-in-out;
         }
 
         .love-word {
@@ -41,15 +44,21 @@
             color: rgba(255, 210, 215, 0.85);
             font-weight: 600;
             white-space: nowrap;
-            transform: translate(-50%, -50%);
             text-shadow: 0 0 8px rgba(255, 20, 60, 0.8);
-            transition: all 0.3s ease;
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(0.3);
+            transition: opacity 0.45s ease-out, transform 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .love-word.visible {
+            opacity: var(--target-opacity, 0.85);
+            transform: translate(-50%, -50%) scale(1);
         }
 
         .love-word.tr {
             color: #ffffff;
             font-weight: 800;
-            text-shadow: 0 0 12px #ff002b, 0 0 20px #ff002b;
+            text-shadow: 0 0 12px #ff002b, 0 0 22px #ff002b;
             z-index: 10;
         }
 
@@ -116,6 +125,8 @@
 </head>
 <body>
 
+    <audio id="bg-music" src="yalin.mp3" loop preload="auto"></audio>
+
     <button id="music-btn">🎵 Müziği Aç</button>
     <div id="heart-container"></div>
 
@@ -132,126 +143,122 @@
             "მიყვარხარ", "Ես քեզ սիրում եմ", "אני אוהב אותך", "دوستت دارم", "Seni Seviyorum",
             "Te quiero", "Aš tave myliu", "Es tevi mīlu", "Ma armastan sind", "Ég elska þig"
         ];
-        const container = document.getElementById('heart-container');
 
-        function createHeart() {
+        const container = document.getElementById('heart-container');
+        let drawTimers = [];
+
+        function clearTimers() {
+            drawTimers.forEach(t => clearTimeout(t));
+            drawTimers = [];
+        }
+
+        function drawSpiralHeart(animate = true) {
+            clearTimers();
             container.innerHTML = '';
+            container.classList.remove('beating');
+
             const width = window.innerWidth;
             const height = window.innerHeight;
             const minDim = Math.min(width, height);
-            const scale = (minDim / 36);
-            const fontSize = Math.max(8, Math.min(13, minDim / 38));
+            const scale = (minDim / 35);
+            const fontSize = Math.max(8, Math.min(13, minDim / 37));
 
-            const layers = [1.0, 0.85, 0.70, 0.55, 0.40, 0.25];
-            let phraseIndex = 0;
+            // Dıştan içe 4 tur dönerek kalp çizimi
+            const totalTurns = 4;
+            const wordsPerTurn = 44;
+            const totalWords = totalTurns * wordsPerTurn;
+            const stepDelay = 55; // Orta hızda akıcı çizim (ms)
 
-            layers.forEach((layerScale) => {
-                const pointsCount = Math.floor(42 * layerScale);
-                
-                for (let i = 0; i < pointsCount; i++) {
-                    const t = (Math.PI * 2 * i) / pointsCount;
-                    const x = 16 * Math.pow(Math.sin(t), 3);
-                    const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+            for (let i = 0; i < totalWords; i++) {
+                const progress = i / totalWords;
+                // 0'dan 8*PI'ye kadar 4 tam tur
+                const t = progress * totalTurns * Math.PI * 2;
+                // Dış halkadan (1.0) iç halkaya (0.28) yumuşak daralma
+                const currentScale = 1.0 - (progress * 0.72);
 
-                    const span = document.createElement('span');
-                    const text = phrases[phraseIndex % phrases.length];
-                    span.textContent = text;
-                    span.className = 'love-word';
-                    
-                    if (text === "Seni Seviyorum") {
-                        span.classList.add('tr');
-                    }
+                const x = 16 * Math.pow(Math.sin(t), 3);
+                const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
 
-                    const posX = (width / 2) + (x * scale * layerScale);
-                    const posY = (height / 2) + (y * scale * layerScale) - (scale * 1.5);
+                const span = document.createElement('span');
+                const text = phrases[i % phrases.length];
+                span.textContent = text;
+                span.className = 'love-word';
 
-                    span.style.left = `${posX}px`;
-                    span.style.top = `${posY}px`;
-                    span.style.fontSize = `${fontSize * (0.8 + layerScale * 0.3)}px`;
-                    
-                    if (text !== "Seni Seviyorum") {
-                        span.style.opacity = 0.5 + (layerScale * 0.45);
-                    }
-
-                    container.appendChild(span);
-                    phraseIndex++;
+                let targetOpacity = 0.55 + (currentScale * 0.4);
+                if (text === "Seni Seviyorum") {
+                    span.classList.add('tr');
+                    targetOpacity = 1;
                 }
-            });
 
+                const posX = (width / 2) + (x * scale * currentScale);
+                const posY = (height / 2) + (y * scale * currentScale) - (scale * 1.5);
+
+                span.style.left = `${posX}px`;
+                span.style.top = `${posY}px`;
+                span.style.fontSize = `${fontSize * (0.82 + currentScale * 0.28)}px`;
+                span.style.setProperty('--target-opacity', targetOpacity);
+
+                container.appendChild(span);
+
+                if (animate) {
+                    const timer = setTimeout(() => {
+                        span.classList.add('visible');
+                    }, i * stepDelay);
+                    drawTimers.push(timer);
+                } else {
+                    span.classList.add('visible');
+                }
+            }
+
+            // 4 tur bittikten sonra tam merkeze büyük "Seni Seviyorum" yerleştir
             const centerWord = document.createElement('span');
             centerWord.textContent = "Seni Seviyorum";
             centerWord.className = 'love-word tr';
             centerWord.style.left = `${width / 2}px`;
             centerWord.style.top = `${(height / 2) - (scale * 1.5)}px`;
-            centerWord.style.fontSize = `${fontSize * 1.6}px`;
+            centerWord.style.fontSize = `${fontSize * 1.65}px`;
+            centerWord.style.setProperty('--target-opacity', 1);
             container.appendChild(centerWord);
+
+            const finishDelay = animate ? (totalWords * stepDelay + 250) : 0;
+            const endTimer = setTimeout(() => {
+                centerWord.classList.add('visible');
+                container.classList.add('beating');
+            }, finishDelay);
+            drawTimers.push(endTimer);
         }
 
-        createHeart();
-        window.addEventListener('resize', createHeart);
+        drawSpiralHeart(true);
 
-        let audioCtx = null;
-        let isPlaying = false;
-        let melodyTimer = null;
-        let noteStep = 0;
+        window.addEventListener('resize', () => {
+            drawSpiralHeart(false);
+        });
+
+        // --- YALIN.MP3 MÜZİK KONTROLÜ ---
+        const bgMusic = document.getElementById('bg-music');
         const musicBtn = document.getElementById('music-btn');
-
-        const melody = [
-            261.63, 329.63, 392.00, 493.88, 523.25, 493.88, 392.00, 329.63,
-            220.00, 261.63, 329.63, 392.00, 440.00, 392.00, 329.63, 261.63,
-            174.61, 220.00, 261.63, 349.23, 440.00, 349.23, 261.63, 220.00,
-            196.00, 246.94, 293.66, 392.00, 493.88, 392.00, 293.66, 246.94
-        ];
-
-        function playNote(freq) {
-            if (!audioCtx || !isPlaying) return;
-            const now = audioCtx.currentTime;
-
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(freq, now);
-
-            gain.gain.setValueAtTime(0.001, now);
-            gain.gain.exponentialRampToValueAtTime(0.12, now + 0.08);
-            gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.2);
-
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-
-            osc.start(now);
-            osc.stop(now + 2.3);
-        }
+        let isPlaying = false;
 
         function startMusic() {
-            if (!audioCtx) {
-                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            }
-            if (audioCtx.state === 'suspended') {
-                audioCtx.resume();
-            }
             if (isPlaying) return;
-
-            isPlaying = true;
-            musicBtn.textContent = "🎶 Müzik Çalıyor";
-            musicBtn.classList.add('playing');
-
-            playNote(melody[noteStep % melody.length]);
-            noteStep++;
-
-            melodyTimer = setInterval(() => {
-                playNote(melody[noteStep % melody.length]);
-                noteStep++;
-            }, 550);
+            bgMusic.play().then(() => {
+                isPlaying = true;
+                musicBtn.textContent = "🎶 Yalın Çalıyor";
+                musicBtn.classList.add('playing');
+            }).catch(() => {
+                // Tarayıcı henüz etkileşim bekliyor
+            });
         }
 
         function stopMusic() {
+            bgMusic.pause();
             isPlaying = false;
-            clearInterval(melodyTimer);
             musicBtn.textContent = "🎵 Müziği Aç";
             musicBtn.classList.remove('playing');
         }
+
+        // Sayfa açılır açılmaz başlatmayı dene (izin verirse otomatik başlar)
+        window.addEventListener('load', startMusic);
 
         musicBtn.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -262,6 +269,7 @@
             }
         });
 
+        // --- DOKUNMA / PARILTI EFEKTLERİ ---
         const particles = ['❤', '💖', '✨', '♥', '✦', '💕'];
         const colors = ['#ff1a40', '#ff4d6d', '#ffd700', '#ffffff', '#ff8fa3'];
 
@@ -296,10 +304,8 @@
             }
         }
 
-        let firstTouchDone = false;
         document.addEventListener('pointerdown', (e) => {
-            if (!firstTouchDone) {
-                firstTouchDone = true;
+            if (!isPlaying) {
                 startMusic();
             }
             spawnParticles(e.clientX, e.clientY, 9);
