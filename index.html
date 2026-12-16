@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Seni Seviyorum - Yedek 3</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background: radial-gradient(circle at center, #59000d 0%, #2b0006 55%, #050001 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        #heart-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            animation: heartbeat 3s infinite ease-in-out;
+            pointer-events: none;
+        }
+
+        .love-word {
+            position: absolute;
+            color: rgba(255, 210, 215, 0.85);
+            font-weight: 600;
+            white-space: nowrap;
+            transform: translate(-50%, -50%);
+            text-shadow: 0 0 8px rgba(255, 20, 60, 0.8);
+            transition: all 0.3s ease;
+        }
+
+        .love-word.tr {
+            color: #ffffff;
+            font-weight: 800;
+            text-shadow: 0 0 12px #ff002b, 0 0 20px #ff002b;
+            z-index: 10;
+        }
+
+        @keyframes heartbeat {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.04);
+            }
+        }
+
+        #music-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 200;
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 180, 195, 0.35);
+            color: #ffd6de;
+            padding: 10px 16px;
+            border-radius: 30px;
+            font-size: 14px;
+            font-weight: 600;
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+            transition: all 0.3s ease;
+        }
+
+        #music-btn.playing {
+            background: rgba(255, 20, 60, 0.35);
+            border-color: #ff4d6d;
+            color: #ffffff;
+            box-shadow: 0 0 15px rgba(255, 20, 60, 0.6);
+        }
+
+        .floating-particle {
+            position: fixed;
+            pointer-events: none;
+            z-index: 100;
+            transform: translate(-50%, -50%);
+            animation: floatUp var(--duration) ease-out forwards;
+        }
+
+        @keyframes floatUp {
+            0% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(0.4) rotate(0deg);
+            }
+            50% {
+                opacity: 0.9;
+            }
+            100% {
+                opacity: 0;
+                transform: translate(calc(-50% + var(--drift)), calc(-50% - var(--rise))) scale(1.3) rotate(var(--rot));
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <button id="music-btn">🎵 Müziği Aç</button>
+    <div id="heart-container"></div>
+
+    <script>
+        const phrases = [
+            "Seni Seviyorum", "I Love You", "Te Amo", "Je t'aime", "Ich liebe dich",
+            "Ti amo", "Eu te amo", "愛してる", "사랑해", "我爱你",
+            "Я тебя люблю", "أحبك", "Σ'αγαπώ", "Ik hou van jou", "Jag älskar dig",
+            "Jeg elsker deg", "Jeg elsker dig", "Rakastan sinua", "Kocham Cię", "Miluji tě",
+            "Ľúbim ťa", "Szeretlek", "Te iubesc", "Обичам те", "Volim te",
+            "Ljubim te", "Mən səni sevirəm", "Men seni sevaman", "Мен сені сүйемін", "Ez ji te hez dikim",
+            "Mahal kita", "Aku cinta kamu", "Saya cintakan awak", "Anh yêu em", "ฉันรักคุณ",
+            "मैं तुमसे प्यार करता हूँ", "আমি তোমায় ভালোবাসি", "நான் உன்னை காதலிக்கிறேன்", "నేను నిన్ను ప్రేమిస్తున్నాను", "ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ",
+            "მიყვარხარ", "Ես քեզ սիրում եմ", "אני אוהב אותך", "دوستت دارم", "Seni Seviyorum",
+            "Te quiero", "Aš tave myliu", "Es tevi mīlu", "Ma armastan sind", "Ég elska þig"
+        ];
+        const container = document.getElementById('heart-container');
+
+        function createHeart() {
+            container.innerHTML = '';
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+            const minDim = Math.min(width, height);
+            const scale = (minDim / 36);
+            const fontSize = Math.max(8, Math.min(13, minDim / 38));
+
+            const layers = [1.0, 0.85, 0.70, 0.55, 0.40, 0.25];
+            let phraseIndex = 0;
+
+            layers.forEach((layerScale) => {
+                const pointsCount = Math.floor(42 * layerScale);
+                
+                for (let i = 0; i < pointsCount; i++) {
+                    const t = (Math.PI * 2 * i) / pointsCount;
+                    const x = 16 * Math.pow(Math.sin(t), 3);
+                    const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+
+                    const span = document.createElement('span');
+                    const text = phrases[phraseIndex % phrases.length];
+                    span.textContent = text;
+                    span.className = 'love-word';
+                    
+                    if (text === "Seni Seviyorum") {
+                        span.classList.add('tr');
+                    }
+
+                    const posX = (width / 2) + (x * scale * layerScale);
+                    const posY = (height / 2) + (y * scale * layerScale) - (scale * 1.5);
+
+                    span.style.left = `${posX}px`;
+                    span.style.top = `${posY}px`;
+                    span.style.fontSize = `${fontSize * (0.8 + layerScale * 0.3)}px`;
+                    
+                    if (text !== "Seni Seviyorum") {
+                        span.style.opacity = 0.5 + (layerScale * 0.45);
+                    }
+
+                    container.appendChild(span);
+                    phraseIndex++;
+                }
+            });
+
+            const centerWord = document.createElement('span');
+            centerWord.textContent = "Seni Seviyorum";
+            centerWord.className = 'love-word tr';
+            centerWord.style.left = `${width / 2}px`;
+            centerWord.style.top = `${(height / 2) - (scale * 1.5)}px`;
+            centerWord.style.fontSize = `${fontSize * 1.6}px`;
+            container.appendChild(centerWord);
+        }
+
+        createHeart();
+        window.addEventListener('resize', createHeart);
+
+        let audioCtx = null;
+        let isPlaying = false;
+        let melodyTimer = null;
+        let noteStep = 0;
+        const musicBtn = document.getElementById('music-btn');
+
+        const melody = [
+            261.63, 329.63, 392.00, 493.88, 523.25, 493.88, 392.00, 329.63,
+            220.00, 261.63, 329.63, 392.00, 440.00, 392.00, 329.63, 261.63,
+            174.61, 220.00, 261.63, 349.23, 440.00, 349.23, 261.63, 220.00,
+            196.00, 246.94, 293.66, 392.00, 493.88, 392.00, 293.66, 246.94
+        ];
+
+        function playNote(freq) {
+            if (!audioCtx || !isPlaying) return;
+            const now = audioCtx.currentTime;
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.exponentialRampToValueAtTime(0.12, now + 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.2);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start(now);
+            osc.stop(now + 2.3);
+        }
+
+        function startMusic() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            if (isPlaying) return;
+
+            isPlaying = true;
+            musicBtn.textContent = "🎶 Müzik Çalıyor";
+            musicBtn.classList.add('playing');
+
+            playNote(melody[noteStep % melody.length]);
+            noteStep++;
+
+            melodyTimer = setInterval(() => {
+                playNote(melody[noteStep % melody.length]);
+                noteStep++;
+            }, 550);
+        }
+
+        function stopMusic() {
+            isPlaying = false;
+            clearInterval(melodyTimer);
+            musicBtn.textContent = "🎵 Müziği Aç";
+            musicBtn.classList.remove('playing');
+        }
+
+        musicBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (isPlaying) {
+                stopMusic();
+            } else {
+                startMusic();
+            }
+        });
+
+        const particles = ['❤', '💖', '✨', '♥', '✦', '💕'];
+        const colors = ['#ff1a40', '#ff4d6d', '#ffd700', '#ffffff', '#ff8fa3'];
+
+        function spawnParticles(x, y, count = 8) {
+            for (let i = 0; i < count; i++) {
+                const el = document.createElement('span');
+                el.className = 'floating-particle';
+                el.textContent = particles[Math.floor(Math.random() * particles.length)];
+
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                const size = Math.random() * 14 + 12;
+                const drift = (Math.random() - 0.5) * 140;
+                const rise = Math.random() * 120 + 80;
+                const duration = Math.random() * 0.8 + 1.0;
+                const rot = (Math.random() - 0.5) * 90;
+
+                el.style.left = `${x}px`;
+                el.style.top = `${y}px`;
+                el.style.color = color;
+                el.style.fontSize = `${size}px`;
+                el.style.textShadow = `0 0 10px ${color}`;
+                el.style.setProperty('--drift', `${drift}px`);
+                el.style.setProperty('--rise', `${rise}px`);
+                el.style.setProperty('--duration', `${duration}s`);
+                el.style.setProperty('--rot', `${rot}deg`);
+
+                document.body.appendChild(el);
+
+                setTimeout(() => {
+                    el.remove();
+                }, duration * 1000);
+            }
+        }
+
+        let firstTouchDone = false;
+        document.addEventListener('pointerdown', (e) => {
+            if (!firstTouchDone) {
+                firstTouchDone = true;
+                startMusic();
+            }
+            spawnParticles(e.clientX, e.clientY, 9);
+        });
+
+        let lastMove = 0;
+        document.addEventListener('pointermove', (e) => {
+            if (e.buttons > 0 || e.pointerType === 'touch') {
+                const now = Date.now();
+                if (now - lastMove > 60) {
+                    spawnParticles(e.clientX, e.clientY, 2);
+                    lastMove = now;
+                }
+            }
+        });
+    </script>
+</body>
+</html>
